@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // Usernames collection: used for unique check, auth verification, and password reset
+    match /usernames/{username} {
+      allow read, write: if true;
+    }
+    
+    // User Profiles & Progress
+    match /users/{userId} {
+      allow read, write: if true;
+      
+      // User Lesson Progress
+      match /progress/{lessonId} {
+        allow read, write: if true;
+      }
+      
+      // User Test Results
+      match /testResults/{testId} {
+        allow read, write: if true;
+      }
+    }
+    
+    // Public Leaderboards
+    match /leaderboards/{docId} {
+      allow read, write: if true;
+    }
+  }
+}

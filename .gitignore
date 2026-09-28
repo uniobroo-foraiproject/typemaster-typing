@@ -1,0 +1,38 @@
+# Node & Dependencies
+node_modules/
+dist/
+dist-ssr/
+*.local
+
+# Environment & Sensitive configs (CRITICAL)
+.env
+.env.production
+.env.development
+.env*.local
+
+# Binaries & Tooling
+node.exe
+corepack*
+npm*
+npx*
+*.bat
+*.cmd
+*.ps1
+
+# Build caches & artifacts
+*.tsbuildinfo
+*.zip
+logs/
+*.log
+
+# Editor & Agent Metadata
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+.agent/
+.gemini/
+.impeccable/
+
+# Temporary export folders
+TypeMaster-Export*
