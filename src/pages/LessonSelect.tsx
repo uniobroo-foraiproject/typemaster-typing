@@ -1,9 +1,11 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
+import { useAuth } from '../context/AuthContext';
 import { thaiLessons } from '../data/thaiLessons';
 import { englishLessons } from '../data/englishLessons';
-import type { LessonCategory } from '../types';
+import { fetchUserProgress, getAggregatedWeakKeys } from '../lib/storage';
+import type { Language, LessonCategory, ProgressRecord } from '../types';
 import {
   ChevronRight,
   Clock,
@@ -16,6 +18,7 @@ import {
   Flame,
   Search,
   CheckCircle2,
+  Target,
 } from 'lucide-react';
 
 interface CategoryMeta {
@@ -96,14 +99,37 @@ const CATEGORIES: CategoryMeta[] = [
 
 export default function LessonSelect() {
   const { lang } = useParams<{ lang: string }>();
-  const isThai = lang === 'th';
+  const { currentUser } = useAuth();
+  const language: Language = lang === 'en' ? 'en' : 'th';
+  const isThai = language === 'th';
   const allLessons = isThai ? thaiLessons : englishLessons;
   const langLabel = isThai ? 'ภาษาไทย 🇹🇭' : 'English 🇬🇧';
 
   const [selectedCategory, setSelectedCategory] = useState<LessonCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [progressRecords, setProgressRecords] = useState<ProgressRecord[]>([]);
 
-  // Filter lessons by category and search keyword
+  useEffect(() => {
+    let active = true;
+    fetchUserProgress(currentUser?.uid || null).then((records) => {
+      if (active) {
+        setProgressRecords(records.filter((r) => r.lang === language));
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.uid, language]);
+
+  const topWeakKeys = useMemo(
+    () => getAggregatedWeakKeys(language, 5).map(([ch]) => ch).filter((c) => c !== ' '),
+    [language]
+  );
+
+  const completedCount = progressRecords.length;
+  const totalStars = progressRecords.reduce((sum, r) => sum + (r.stars || 1), 0);
+  const maxStars = allLessons.length * 3;
+
   const filteredLessons = useMemo(() => {
     return allLessons.filter((lesson) => {
       const matchCategory =
@@ -117,7 +143,6 @@ export default function LessonSelect() {
     });
   }, [allLessons, selectedCategory, searchQuery]);
 
-  // Counts for each category
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = { all: allLessons.length };
     for (const l of allLessons) {
@@ -146,10 +171,10 @@ export default function LessonSelect() {
               <ArrowLeft size={20} />
             </Link>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl sm:text-3xl font-black text-stone-900">บทเรียน — {langLabel}</h1>
                 <span className="bg-amber-100 text-amber-900 border border-amber-300 font-bold text-xs px-2.5 py-0.5 rounded-full">
-                  {allLessons.length} บท
+                  {completedCount}/{allLessons.length} บท • ⭐ {totalStars}/{maxStars}
                 </span>
               </div>
               <p className="text-stone-500 text-sm mt-0.5">
@@ -159,7 +184,7 @@ export default function LessonSelect() {
           </div>
 
           <Link
-            to={`/test/${lang}`}
+            to={`/test/${language}`}
             className="self-start sm:self-auto bg-amber-500 hover:bg-amber-600 text-stone-950 font-bold px-4 py-2.5 rounded-2xl flex items-center gap-2 transition shadow-md shadow-amber-500/20 text-sm"
           >
             <Clock size={18} />
@@ -167,9 +192,38 @@ export default function LessonSelect() {
           </Link>
         </div>
 
+        {/* Adaptive Smart Weak-Key Drill Banner */}
+        <Link
+          to={`/smart-drill/${language}`}
+          className="mb-6 block bg-gradient-to-r from-rose-50 via-amber-50 to-indigo-50 border border-rose-200/80 hover:border-rose-400 rounded-3xl p-4 sm:p-5 transition shadow-warm-card group"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-rose-500 text-white flex items-center justify-center shadow-sm shrink-0">
+                <Target size={22} />
+              </div>
+              <div>
+                <h2 className="text-stone-900 font-black text-base flex items-center gap-2">
+                  <span>โหมดซ่อมจุดอ่อนอัตโนมัติ (Adaptive Smart Drill)</span>
+                  <span className="text-[11px] bg-rose-100 text-rose-800 px-2 py-0.5 rounded-full font-bold border border-rose-200">
+                    ใหม่
+                  </span>
+                </h2>
+                <p className="text-stone-600 text-xs sm:text-sm mt-0.5">
+                  {topWeakKeys.length > 0
+                    ? `สุ่มสร้างคำฝึกเน้นปุ่มที่คุณมักพิมพ์ผิด: ${topWeakKeys.join('  ')}`
+                    : 'สร้างชุดฝึกพิมพ์อัตโนมัติเน้นปุ่มที่มักกดผิดบ่อยและอักษรระดับสูง'}
+                </p>
+              </div>
+            </div>
+            <span className="bg-rose-600 group-hover:bg-rose-700 text-white text-xs font-black px-4 py-2 rounded-xl transition shadow-xs">
+              เริ่มฝึกซ่อม →
+            </span>
+          </div>
+        </Link>
+
         {/* Search & Category Tabs */}
         <div className="mb-6 space-y-4">
-          {/* Search Input */}
           <div className="relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-stone-400" size={18} />
             <input
@@ -189,7 +243,6 @@ export default function LessonSelect() {
             )}
           </div>
 
-          {/* Filter Pills */}
           <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
             {CATEGORIES.map((cat) => {
               const Icon = cat.icon;
@@ -210,9 +263,7 @@ export default function LessonSelect() {
                   <span>{isThai ? cat.nameTh : cat.nameEn}</span>
                   <span
                     className={`text-[11px] px-1.5 py-0.2 rounded-full font-bold ${
-                      isSelected
-                        ? 'bg-stone-700 text-stone-200'
-                        : 'bg-stone-100 text-stone-500'
+                      isSelected ? 'bg-stone-700 text-stone-200' : 'bg-stone-100 text-stone-500'
                     }`}
                   >
                     {count}
@@ -244,23 +295,33 @@ export default function LessonSelect() {
             {filteredLessons.map((lesson) => {
               const meta = getCategoryMeta(lesson.category);
               const CatIcon = meta.icon;
+              const record = progressRecords.find((r) => r.lessonId === lesson.id);
+              const stars = record?.stars || 0;
 
               return (
                 <Link
                   key={lesson.id}
-                  to={`/practice/${lang}/${lesson.id}`}
+                  to={`/practice/${language}/${lesson.id}`}
                   className="block bg-[#fffefa] hover:bg-amber-50/30 border border-[#e2dbce] hover:border-amber-400 rounded-3xl p-5 sm:p-6 transition-all shadow-warm-card hover:shadow-md hover:-translate-y-0.5 group"
                 >
                   <div className="flex items-center justify-between gap-4">
                     <div className="flex items-start sm:items-center gap-4">
                       {/* Level Indicator Badge */}
-                      <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-100/90 text-amber-950 flex flex-col items-center justify-center font-black shadow-xs group-hover:scale-105 transition-transform border border-amber-200/80 shrink-0">
-                        <span className="text-[10px] text-amber-800 uppercase tracking-wider font-bold">LVL</span>
+                      <div
+                        className={`w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex flex-col items-center justify-center font-black shadow-xs group-hover:scale-105 transition-transform border shrink-0 ${
+                          record
+                            ? 'bg-emerald-100 text-emerald-900 border-emerald-300'
+                            : 'bg-amber-100/90 text-amber-950 border-amber-200/80'
+                        }`}
+                      >
+                        <span className="text-[10px] uppercase tracking-wider font-bold opacity-80">
+                          {record ? 'DONE' : 'LVL'}
+                        </span>
                         <span className="text-base sm:text-lg leading-none">{lesson.level}</span>
                       </div>
 
                       <div>
-                        {/* Category & Exercise Count Tag */}
+                        {/* Category, Exercise Count & Earned Stars */}
                         <div className="flex flex-wrap items-center gap-2 mb-1">
                           <span
                             className={`inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-lg border ${meta.badgeBg} ${meta.badgeText}`}
@@ -272,6 +333,17 @@ export default function LessonSelect() {
                             <CheckCircle2 size={12} className="text-emerald-500" />
                             {lesson.exercises.length} แบบฝึกหัด
                           </span>
+                          {record && (
+                            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-amber-50 text-amber-900 border border-amber-200 px-2 py-0.5 rounded-lg">
+                              <span className="text-amber-500">
+                                {'★'.repeat(stars)}
+                                <span className="text-stone-300">{'★'.repeat(3 - stars)}</span>
+                              </span>
+                              <span>
+                                {record.bestWpm} WPM • {record.bestAccuracy}%
+                              </span>
+                            </span>
+                          )}
                         </div>
 
                         {/* Title & Description */}

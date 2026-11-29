@@ -1,4 +1,4 @@
-import type { KeyInfo, FingerName } from '../types';
+import type { KeyInfo, FingerName, Language } from '../types';
 
 export const englishLayout: KeyInfo[][] = [
   [
@@ -134,9 +134,75 @@ export const thaiLayout: KeyInfo[][] = [
   ]
 ];
 
+export const physicalCodeMap: Record<string, { en: [string, string]; th: [string, string] }> = {
+  Backquote: { en: ['`', '~'], th: ['_', '%'] },
+  Digit1: { en: ['1', '!'], th: ['ๅ', '+'] },
+  Digit2: { en: ['2', '@'], th: ['/', '๑'] },
+  Digit3: { en: ['3', '#'], th: ['-', '๒'] },
+  Digit4: { en: ['4', '$'], th: ['ภ', '๓'] },
+  Digit5: { en: ['5', '%'], th: ['ถ', '๔'] },
+  Digit6: { en: ['6', '^'], th: ['ุ', 'ู'] },
+  Digit7: { en: ['7', '&'], th: ['ึ', '฿'] },
+  Digit8: { en: ['8', '*'], th: ['ค', '๕'] },
+  Digit9: { en: ['9', '('], th: ['ต', '๖'] },
+  Digit0: { en: ['0', ')'], th: ['จ', '๗'] },
+  Minus: { en: ['-', '_'], th: ['ข', '๘'] },
+  Equal: { en: ['=', '+'], th: ['ช', '๙'] },
+
+  KeyQ: { en: ['q', 'Q'], th: ['ๆ', '๐'] },
+  KeyW: { en: ['w', 'W'], th: ['ไ', '"'] },
+  KeyE: { en: ['e', 'E'], th: ['ำ', 'ฎ'] },
+  KeyR: { en: ['r', 'R'], th: ['พ', 'ฑ'] },
+  KeyT: { en: ['t', 'T'], th: ['ะ', 'ธ'] },
+  KeyY: { en: ['y', 'Y'], th: ['ั', 'ํ'] },
+  KeyU: { en: ['u', 'U'], th: ['ี', '๊'] },
+  KeyI: { en: ['i', 'I'], th: ['ร', 'ณ'] },
+  KeyO: { en: ['o', 'O'], th: ['น', 'ฯ'] },
+  KeyP: { en: ['p', 'P'], th: ['ย', 'ญ'] },
+  BracketLeft: { en: ['[', '{'], th: ['บ', 'ฐ'] },
+  BracketRight: { en: [']', '}'], th: ['ล', ','] },
+  Backslash: { en: ['\\', '|'], th: ['ฃ', 'ฅ'] },
+
+  KeyA: { en: ['a', 'A'], th: ['ฟ', 'ฤ'] },
+  KeyS: { en: ['s', 'S'], th: ['ห', 'ฆ'] },
+  KeyD: { en: ['d', 'D'], th: ['ก', 'ฏ'] },
+  KeyF: { en: ['f', 'F'], th: ['ด', 'โ'] },
+  KeyG: { en: ['g', 'G'], th: ['เ', 'ฌ'] },
+  KeyH: { en: ['h', 'H'], th: ['้', '็'] },
+  KeyJ: { en: ['j', 'J'], th: ['่', '๋'] },
+  KeyK: { en: ['k', 'K'], th: ['า', 'ษ'] },
+  KeyL: { en: ['l', 'L'], th: ['ส', 'ศ'] },
+  Semicolon: { en: [';', ':'], th: ['ว', 'ซ'] },
+  Quote: { en: ["'", '"'], th: ['ง', '.'] },
+
+  KeyZ: { en: ['z', 'Z'], th: ['ผ', '('] },
+  KeyX: { en: ['x', 'X'], th: ['ป', ')'] },
+  KeyC: { en: ['c', 'C'], th: ['แ', 'ฉ'] },
+  KeyV: { en: ['v', 'V'], th: ['อ', 'ฮ'] },
+  KeyB: { en: ['b', 'B'], th: ['ิ', 'ฺ'] },
+  KeyN: { en: ['n', 'N'], th: ['ื', '์'] },
+  KeyM: { en: ['m', 'M'], th: ['ท', '?'] },
+  Comma: { en: [',', '<'], th: ['ม', 'ฒ'] },
+  Period: { en: ['.', '>'], th: ['ใ', 'ฬ'] },
+  Slash: { en: ['/', '?'], th: ['ฝ', 'ฦ'] },
+
+  Space: { en: [' ', ' '], th: [' ', ' '] },
+};
+
+export function mapPhysicalCodeToChar(
+  code: string,
+  shiftKey: boolean,
+  lang: Language
+): string | null {
+  const entry = physicalCodeMap[code];
+  if (!entry) return null;
+  const pair = entry[lang];
+  return shiftKey ? pair[1] : pair[0];
+}
+
 export const fingerColors: Record<FingerName, string> = {
   leftPinky: '#ef4444',    // red
-  leftRing: '#f97316',     // orange  
+  leftRing: '#f97316',     // orange
   leftMiddle: '#eab308',   // yellow
   leftIndex: '#22c55e',    // green
   leftThumb: '#6366f1',    // indigo

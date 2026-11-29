@@ -8,6 +8,7 @@
     color: #292524;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   code, kbd, samp, pre, .font-mono {
@@ -19,32 +20,135 @@
   }
 }
 
-/* Subtle warm background ambient mesh */
+/* Key error shake animation for Strict Mode */
+@keyframes keyShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.animate-shake {
+  animation: keyShake 0.22s ease-in-out;
+}
+
+/* Default Warm Ivory ambient mesh */
 .bg-warm-canvas {
   background-color: #f6f3eb;
-  background-image: 
+  background-image:
     radial-gradient(at 0% 0%, rgba(251, 191, 36, 0.08) 0px, transparent 50%),
     radial-gradient(at 100% 0%, rgba(167, 139, 250, 0.09) 0px, transparent 50%),
     radial-gradient(at 50% 100%, rgba(244, 114, 182, 0.07) 0px, transparent 50%),
     radial-gradient(at 0% 100%, rgba(52, 211, 153, 0.07) 0px, transparent 50%);
 }
 
+/* Matcha Cream theme */
+[data-theme="matcha"] body,
+[data-theme="matcha"] .bg-warm-canvas {
+  background-color: #f1f5ef;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(52, 211, 153, 0.11) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(163, 230, 53, 0.10) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(45, 212, 191, 0.08) 0px, transparent 50%);
+}
+[data-theme="matcha"] nav {
+  background-color: rgba(244, 248, 242, 0.92) !important;
+  border-color: #dbe6d7 !important;
+}
+
+/* Sakura Latte theme */
+[data-theme="sakura"] body,
+[data-theme="sakura"] .bg-warm-canvas {
+  background-color: #faf3f5;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(244, 114, 182, 0.11) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(251, 146, 60, 0.09) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(192, 132, 252, 0.09) 0px, transparent 50%);
+}
+[data-theme="sakura"] nav {
+  background-color: rgba(253, 246, 248, 0.92) !important;
+  border-color: #eedbe2 !important;
+}
+
+/* Midnight Mocha (Cozy Dark Mode) theme */
+[data-theme="mocha"] body {
+  background-color: #181512;
+  color: #f5f0e6;
+}
+[data-theme="mocha"] .bg-warm-canvas {
+  background-color: #181512;
+  color: #f5f0e6;
+  background-image:
+    radial-gradient(at 0% 0%, rgba(245, 158, 11, 0.09) 0px, transparent 50%),
+    radial-gradient(at 100% 0%, rgba(129, 140, 248, 0.11) 0px, transparent 50%),
+    radial-gradient(at 50% 100%, rgba(244, 114, 182, 0.06) 0px, transparent 50%);
+}
+[data-theme="mocha"] nav {
+  background-color: rgba(28, 24, 20, 0.92) !important;
+  border-color: #3a322a !important;
+}
+[data-theme="mocha"] .bg-\[\#fffefa\],
+[data-theme="mocha"] .bg-\[\#fffdf9\],
+[data-theme="mocha"] .bg-\[\#fffefc\],
+[data-theme="mocha"] .bg-\[\#fffdfa\],
+[data-theme="mocha"] .bg-\[\#fffefb\] {
+  background-color: #24201c !important;
+}
+[data-theme="mocha"] .bg-\[\#f5f1e8\],
+[data-theme="mocha"] .bg-\[\#f6f3ea\],
+[data-theme="mocha"] .bg-\[\#f8f6f0\],
+[data-theme="mocha"] .bg-\[\#f2eee5\],
+[data-theme="mocha"] .bg-\[\#f4f0e6\],
+[data-theme="mocha"] .bg-\[\#e7e1d4\] {
+  background-color: #2f2a24 !important;
+}
+[data-theme="mocha"] .bg-\[\#ede7dc\]\/90 {
+  background-color: rgba(34, 29, 25, 0.95) !important;
+}
+[data-theme="mocha"] .bg-\[\#e8e2d4\] {
+  background-color: #38312a !important;
+}
+[data-theme="mocha"] .border-\[\#e2dbce\],
+[data-theme="mocha"] .border-\[\#ded5c4\],
+[data-theme="mocha"] .border-\[\#e6dfd1\],
+[data-theme="mocha"] .border-\[\#ddd5c5\],
+[data-theme="mocha"] .border-\[\#e0d8ca\],
+[data-theme="mocha"] .border-\[\#e5decfa0\],
+[data-theme="mocha"] .border-\[\#ded6c5\],
+[data-theme="mocha"] .border-\[\#e2dcce\],
+[data-theme="mocha"] .divide-\[\#eee7da\] > :not(:last-child) {
+  border-color: #3d352e !important;
+}
+[data-theme="mocha"] .text-stone-900 { color: #f5f0e6 !important; }
+[data-theme="mocha"] .text-stone-800 { color: #e8e1d5 !important; }
+[data-theme="mocha"] .text-stone-700 { color: #d6cec2 !important; }
+[data-theme="mocha"] .text-stone-600 { color: #bdb4a7 !important; }
+[data-theme="mocha"] .text-stone-500 { color: #a89f91 !important; }
+[data-theme="mocha"] .text-stone-400 { color: #8c8376 !important; }
+[data-theme="mocha"] .text-indigo-950 { color: #e0e7ff !important; }
+[data-theme="mocha"] .text-indigo-700 { color: #a5b4fc !important; }
+[data-theme="mocha"] .bg-indigo-100\/90 { background-color: rgba(99, 102, 241, 0.28) !important; }
+[data-theme="mocha"] .shadow-warm-key {
+  box-shadow: 0 2.5px 0 #14110f, 0 3px 6px rgba(0, 0, 0, 0.35) !important;
+}
+
 /* Tactile warm card shadow */
 .shadow-warm-card {
-  box-shadow: 
+  box-shadow:
     0 1px 3px rgba(60, 40, 20, 0.04),
     0 8px 24px -4px rgba(60, 40, 20, 0.08),
     0 2px 6px -1px rgba(60, 40, 20, 0.04);
 }
 
 .shadow-warm-key {
-  box-shadow: 
+  box-shadow:
     0 2.5px 0 #d9d2c5,
     0 3px 6px rgba(45, 30, 15, 0.05);
 }
 
 .shadow-warm-key-active {
-  box-shadow: 
+  box-shadow:
     0 3px 0 #312e81,
     0 6px 16px rgba(79, 70, 229, 0.35);
 }

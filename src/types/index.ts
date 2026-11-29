@@ -8,9 +8,43 @@ export interface User {
   settings: UserSettings;
 }
 
+export type ThemeId = 'ivory' | 'matcha' | 'sakura' | 'mocha';
+export type SoundProfile = 'tactile' | 'clicky' | 'thocky' | 'typewriter';
+export type BadgeId =
+  | 'first_step'
+  | 'flawless'
+  | 'combo_30'
+  | 'speed_40'
+  | 'speed_70'
+  | 'bilingual'
+  | 'streak_3'
+  | 'weak_fixer';
+
+export interface WpmDataPoint {
+  second: number;
+  wpm: number;
+  rawWpm: number;
+  errors: number;
+}
+
+export interface GamificationState {
+  xp: number;
+  streak: number;
+  lastPracticeDate: string | null; // YYYY-MM-DD
+  totalCharsTyped: number;
+  totalSessions: number;
+  practicedLangs: Language[];
+  unlockedBadges: BadgeId[];
+}
+
 export interface UserSettings {
-  theme: 'light' | 'dark';
+  theme: ThemeId;
   soundEnabled: boolean;
+  soundProfile?: SoundProfile;
+  strictMode?: boolean;
+  virtualMapping?: boolean;
+  showKeyboard?: boolean;
+  ghostWpm?: number;
 }
 
 export type Language = 'th' | 'en';
@@ -44,7 +78,11 @@ export interface Exercise {
 
 export interface TypingStats {
   wpm: number;
+  rawWpm?: number;
   accuracy: number;
+  consistency?: number;
+  maxCombo?: number;
+  wpmHistory?: WpmDataPoint[];
   correctChars: number;
   incorrectChars: number;
   totalChars: number;
@@ -58,6 +96,7 @@ export interface ProgressRecord {
   level: number;
   bestWpm: number;
   bestAccuracy: number;
+  stars?: number;
   completedAt: Date;
   attempts: number;
 }
@@ -67,7 +106,12 @@ export interface TestResult {
   lang: Language;
   duration: number; // seconds
   wpm: number;
+  rawWpm?: number;
   accuracy: number;
+  consistency?: number;
+  maxCombo?: number;
+  wpmHistory?: WpmDataPoint[];
+  mode?: 'timed' | 'words' | 'custom';
   errorMap: Record<string, number>;
   createdAt: Date;
 }

@@ -14,7 +14,7 @@ import {
   loginWithUsername as authServiceLogin,
   registerWithUsername as authServiceRegister,
 } from '../lib/authService';
-import type { UserSettings } from '../types';
+import type { ThemeId, UserSettings } from '../types';
 
 interface RegisterParams {
   username: string;
@@ -38,7 +38,29 @@ interface AuthContextType {
   updateSettings: (settings: Partial<UserSettings>) => void;
 }
 
-const defaultSettings: UserSettings = { theme: 'light', soundEnabled: true };
+const defaultSettings: UserSettings = {
+  theme: 'ivory',
+  soundEnabled: true,
+  soundProfile: 'tactile',
+  strictMode: false,
+  virtualMapping: false,
+  showKeyboard: true,
+  ghostWpm: 0,
+};
+
+function normalizeSettings(raw: Partial<UserSettings> & { theme?: string }): UserSettings {
+  let theme: ThemeId = 'ivory';
+  if (raw.theme === 'matcha' || raw.theme === 'sakura' || raw.theme === 'mocha' || raw.theme === 'ivory') {
+    theme = raw.theme;
+  } else if (raw.theme === 'dark') {
+    theme = 'mocha';
+  }
+  return {
+    ...defaultSettings,
+    ...raw,
+    theme,
+  };
+}
 
 const AuthContext = createContext<AuthContextType | null>(null);
 
@@ -55,11 +77,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<UserSettings>(() => {
     try {
       const saved = localStorage.getItem('typemaster_settings');
-      return saved ? JSON.parse(saved) : defaultSettings;
+      return saved ? normalizeSettings(JSON.parse(saved)) : defaultSettings;
     } catch {
       return defaultSettings;
     }
   });
+
+  // Apply theme attribute to document root
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', settings.theme || 'ivory');
+  }, [settings.theme]);
 
   // Load user settings if logged in
   useEffect(() => {
@@ -68,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         try {
           const snap = await getDoc(doc(db, 'users', currentUser.uid));
           if (snap.exists() && snap.data().settings) {
-            setSettings(snap.data().settings);
+            setSettings(normalizeSettings(snap.data().settings));
           }
         } catch (e) {
           console.warn('Could not load remote user settings:', e);
@@ -187,7 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const updateSettings = (newSettings: Partial<UserSettings>) => {
     setSettings((prev) => {
-      const updated = { ...prev, ...newSettings };
+      const updated = normalizeSettings({ ...prev, ...newSettings });
       try {
         localStorage.setItem('typemaster_settings', JSON.stringify(updated));
       } catch {

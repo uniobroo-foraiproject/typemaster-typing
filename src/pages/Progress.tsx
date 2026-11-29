@@ -1,11 +1,24 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import Navbar from '../components/layout/Navbar';
 import { useAuth } from '../context/AuthContext';
-import { getLocalProgress, getLocalTests } from '../lib/storage';
+import {
+  fetchUserProgress,
+  fetchUserTests,
+  getLocalProgress,
+  getLocalTests,
+  getPracticeErrors,
+} from '../lib/storage';
+import {
+  BADGES,
+  fetchCloudGamification,
+  getLevelInfo,
+  getLocalGamification,
+} from '../lib/gamification';
+import { VirtualKeyboard } from '../components/keyboard/VirtualKeyboard';
 import { thaiLessons } from '../data/thaiLessons';
 import { englishLessons } from '../data/englishLessons';
-import type { Language, TestResult, ProgressRecord } from '../types';
+import type { Language, TestResult, ProgressRecord, GamificationState } from '../types';
 import {
   ResponsiveContainer,
   LineChart,
@@ -24,23 +37,49 @@ import {
   AlertTriangle,
   Play,
   ArrowLeft,
+  Flame,
+  Award,
 } from 'lucide-react';
 
 export default function ProgressPage() {
-  const { isGuest } = useAuth();
+  const { currentUser, isGuest } = useAuth();
   const [selectedLang, setSelectedLang] = useState<Language>('th');
+  const [rawTests, setRawTests] = useState<TestResult[]>(() => getLocalTests());
+  const [rawProgress, setRawProgress] = useState<ProgressRecord[]>(() => getLocalProgress());
+  const [gamification, setGamification] = useState<GamificationState>(() => getLocalGamification());
 
-  const allTests = useMemo<TestResult[]>(() => {
-    return getLocalTests().filter((t) => t.lang === selectedLang);
-  }, [selectedLang]);
+  // Sync from cloud Firestore when logged in
+  useEffect(() => {
+    let active = true;
+    const uid = currentUser?.uid || null;
+    Promise.all([
+      fetchUserTests(uid),
+      fetchUserProgress(uid),
+      fetchCloudGamification(uid),
+    ]).then(([tests, prog, gamif]) => {
+      if (!active) return;
+      setRawTests(tests);
+      setRawProgress(prog);
+      setGamification(gamif);
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentUser?.uid]);
 
-  const allProgress = useMemo<ProgressRecord[]>(() => {
-    return getLocalProgress().filter((p) => p.lang === selectedLang);
-  }, [selectedLang]);
+  const allTests = useMemo(
+    () => rawTests.filter((t) => t.lang === selectedLang),
+    [rawTests, selectedLang]
+  );
+
+  const allProgress = useMemo(
+    () => rawProgress.filter((p) => p.lang === selectedLang),
+    [rawProgress, selectedLang]
+  );
 
   const lessons = selectedLang === 'th' ? thaiLessons : englishLessons;
+  const levelInfo = getLevelInfo(gamification.xp);
 
-  // Aggregate stats
   const bestWpm = useMemo(() => {
     if (allTests.length === 0) return 0;
     return Math.max(...allTests.map((t) => t.wpm));
@@ -58,9 +97,9 @@ export default function ProgressPage() {
     return Math.round(sum / allTests.length);
   }, [allTests]);
 
-  // Aggregate error keys across tests
-  const aggregatedErrors = useMemo(() => {
-    const errorMap: Record<string, number> = {};
+  // Combined weak keys map from both Tests and Practice sessions
+  const combinedErrorMap = useMemo(() => {
+    const errorMap: Record<string, number> = { ...getPracticeErrors(selectedLang) };
     allTests.forEach((t) => {
       if (t.errorMap) {
         Object.entries(t.errorMap).forEach(([char, count]) => {
@@ -68,13 +107,21 @@ export default function ProgressPage() {
         });
       }
     });
+    return errorMap;
+  }, [allTests, selectedLang]);
 
-    return Object.entries(errorMap)
+  const aggregatedErrors = useMemo(() => {
+    return Object.entries(combinedErrorMap)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10);
-  }, [allTests]);
+  }, [combinedErrorMap]);
 
-  // Prepare chart data (chronological order)
+  const weakCharsParam = aggregatedErrors
+    .map(([c]) => c)
+    .filter((c) => c !== ' ')
+    .slice(0, 6)
+    .join(',');
+
   const chartData = useMemo(() => {
     return [...allTests].reverse().map((t, idx) => ({
       attempt: `รอบที่ ${idx + 1}`,
@@ -104,8 +151,12 @@ export default function ProgressPage() {
                 <h1 className="text-2xl sm:text-3xl font-black text-stone-900">ความคืบหน้าการฝึกพิมพ์</h1>
               </div>
               <p className="text-stone-500 text-sm mt-0.5">
-                สถิติการฝึกฝน กราฟความเร็ว และจุดที่ต้องพัฒนา
-                {isGuest && <span className="text-amber-800 font-bold ml-2">(บันทึกในเครื่อง)</span>}
+                สถิติการฝึกฝน กราฟความเร็ว Heatmap และเหรียญรางวัล
+                {isGuest ? (
+                  <span className="text-amber-800 font-bold ml-2">(บันทึกในเครื่อง)</span>
+                ) : (
+                  <span className="text-emerald-700 font-bold ml-2">(ซิงก์คลาวด์แล้ว)</span>
+                )}
               </p>
             </div>
           </div>
@@ -131,6 +182,47 @@ export default function ProgressPage() {
             >
               🇬🇧 English
             </button>
+          </div>
+        </div>
+
+        {/* Player Level, XP & Streak Banner */}
+        <div className="bg-[#fffefa] border-2 border-[#e2dbce] rounded-3xl p-5 sm:p-6 shadow-warm-card flex flex-wrap items-center justify-between gap-5">
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-stone-950 flex flex-col items-center justify-center font-black shadow-md">
+              <span className="text-[10px] uppercase">LV</span>
+              <span className="text-xl leading-none">{levelInfo.level}</span>
+            </div>
+            <div>
+              <h2 className="text-lg font-black text-stone-900">{levelInfo.title}</h2>
+              <p className="text-xs text-stone-500 font-semibold">
+                {gamification.xp} XP สะสม • ฝึกแล้ว {gamification.totalSessions} ครั้ง
+              </p>
+              <div className="w-48 sm:w-64 bg-[#e8e2d4] h-2 rounded-full overflow-hidden mt-2">
+                <div
+                  className="bg-amber-500 h-full rounded-full transition-all"
+                  style={{ width: `${levelInfo.progressPct}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl px-4 py-2.5 text-center">
+              <div className="flex items-center justify-center gap-1 text-orange-600 font-black text-xl">
+                <Flame size={20} />
+                <span>{gamification.streak}</span>
+              </div>
+              <span className="text-[11px] font-bold text-amber-900 block">วันต่อเนื่อง (Streak)</span>
+            </div>
+            <div className="bg-indigo-50 border border-indigo-200 rounded-2xl px-4 py-2.5 text-center">
+              <div className="flex items-center justify-center gap-1 text-indigo-700 font-black text-xl">
+                <Award size={20} />
+                <span>
+                  {gamification.unlockedBadges.length}/{BADGES.length}
+                </span>
+              </div>
+              <span className="text-[11px] font-bold text-indigo-900 block">เหรียญรางวัล</span>
+            </div>
           </div>
         </div>
 
@@ -232,31 +324,80 @@ export default function ProgressPage() {
           </div>
         )}
 
-        {/* Aggregated Weak Keys */}
-        {aggregatedErrors.length > 0 && (
-          <div className="bg-[#fffefa] border border-[#ded5c4] rounded-3xl p-6 shadow-warm-card">
-            <div className="flex items-center gap-2 text-rose-700 mb-2">
-              <AlertTriangle size={18} />
-              <h2 className="font-bold text-base">แป้นที่มักพิมพ์ผิดสะสม (Error Frequency)</h2>
+        {/* Interactive Keyboard Heatmap + Smart Drill Button */}
+        <div className="bg-[#fffefa] border border-[#ded5c4] rounded-3xl p-6 shadow-warm-card space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="flex items-center gap-2 text-rose-700">
+                <AlertTriangle size={18} />
+                <h2 className="font-bold text-base">แผนที่ความร้อนจุดพิมพ์ผิด (Keyboard Heatmap)</h2>
+              </div>
+              <p className="text-xs text-stone-500 mt-0.5">
+                สีแดงและส้มแสดงปุ่มที่คุณกดผิดสะสมมากที่สุดจากการฝึกและการทดสอบทั้งหมด
+              </p>
             </div>
-            <p className="text-xs text-stone-500 mb-4">
-              รวมตัวอักษรที่กดผิดมากที่สุดจากการฝึกและแบบทดสอบทั้งหมด:
-            </p>
-            <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+
+            <Link
+              to={
+                weakCharsParam
+                  ? `/smart-drill/${selectedLang}?keys=${encodeURIComponent(weakCharsParam)}`
+                  : `/smart-drill/${selectedLang}`
+              }
+              className="bg-rose-600 hover:bg-rose-700 text-white text-xs font-black px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition shadow-sm"
+            >
+              <Target size={15} />
+              <span>ฝึกซ่อมจุดอ่อน (Smart Drill)</span>
+            </Link>
+          </div>
+
+          <VirtualKeyboard
+            language={selectedLang}
+            mode="heatmap"
+            heatmapData={combinedErrorMap}
+          />
+
+          {aggregatedErrors.length > 0 && (
+            <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5 pt-2">
               {aggregatedErrors.map(([char, count]) => (
-                <div
-                  key={char}
-                  className="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-center"
-                >
-                  <span className="text-2xl font-black text-rose-700 block font-thai-reader">
+                <div key={char} className="bg-rose-50 border border-rose-200 rounded-2xl p-2.5 text-center">
+                  <span className="text-xl font-black text-rose-700 block font-thai-reader">
                     {char === ' ' ? 'Space' : char}
                   </span>
-                  <span className="text-xs font-semibold text-rose-800 block mt-1">ผิดสะสม {count} ครั้ง</span>
+                  <span className="text-[11px] font-semibold text-rose-800 block mt-0.5">
+                    ผิดสะสม {count} ครั้ง
+                  </span>
                 </div>
               ))}
             </div>
+          )}
+        </div>
+
+        {/* Badges Showcase Grid */}
+        <div className="bg-[#fffefa] border border-[#ded5c4] rounded-3xl p-6 shadow-warm-card">
+          <h2 className="text-lg font-bold text-stone-900 mb-4 flex items-center gap-2">
+            <Award size={20} className="text-amber-600" />
+            <span>เหรียญรางวัลความสำเร็จ (Achievements)</span>
+          </h2>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            {BADGES.map((badge) => {
+              const unlocked = gamification.unlockedBadges.includes(badge.id);
+              return (
+                <div
+                  key={badge.id}
+                  className={`rounded-2xl p-4 border text-center transition ${
+                    unlocked
+                      ? 'bg-amber-50/70 border-amber-300 shadow-xs'
+                      : 'bg-[#f6f3ea] border-[#e2dbce] opacity-55 grayscale'
+                  }`}
+                >
+                  <span className="text-3xl block mb-1.5">{badge.icon}</span>
+                  <h3 className="font-bold text-xs sm:text-sm text-stone-900">{badge.title}</h3>
+                  <p className="text-[11px] text-stone-500 mt-0.5 leading-snug">{badge.description}</p>
+                </div>
+              );
+            })}
           </div>
-        )}
+        </div>
 
         {/* Completed Lessons overview */}
         <div className="bg-[#fffefa] border border-[#ded5c4] rounded-3xl p-6 shadow-warm-card">
@@ -264,6 +405,7 @@ export default function ProgressPage() {
           <div className="space-y-3">
             {lessons.map((lesson) => {
               const record = allProgress.find((p) => p.lessonId === lesson.id);
+              const stars = record?.stars || 0;
               return (
                 <div
                   key={lesson.id}
@@ -271,8 +413,10 @@ export default function ProgressPage() {
                 >
                   <div className="flex items-center gap-3.5">
                     <div
-                      className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-black ${
-                        record ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-[#e7e1d4] text-stone-500'
+                      className={`w-9 h-9 rounded-xl flex items-center justify-center text-xs font-black shrink-0 ${
+                        record
+                          ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                          : 'bg-[#e7e1d4] text-stone-500'
                       }`}
                     >
                       {record ? '✓' : lesson.level}
@@ -283,10 +427,13 @@ export default function ProgressPage() {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-4 shrink-0">
                     {record ? (
                       <div className="text-right">
-                        <span className="text-[11px] font-semibold text-stone-400 block">สถิติดีที่สุด</span>
+                        <span className="text-xs text-amber-500 block">
+                          {'★'.repeat(stars)}
+                          <span className="text-stone-300">{'★'.repeat(3 - stars)}</span>
+                        </span>
                         <span className="text-sm font-black text-indigo-700">
                           {record.bestWpm} WPM ({record.bestAccuracy}%)
                         </span>

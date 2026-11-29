@@ -7,6 +7,7 @@ import ForgotPassword from './pages/ForgotPassword';
 import LessonSelect from './pages/LessonSelect';
 import Practice from './pages/Practice';
 import Test from './pages/Test';
+import SmartDrill from './pages/SmartDrill';
 import TestResultPage from './pages/TestResult';
 import ProgressPage from './pages/Progress';
 import LeaderboardPage from './pages/Leaderboard';
@@ -23,6 +24,7 @@ function App() {
           <Route path="/lessons/:lang" element={<LessonSelect />} />
           <Route path="/practice/:lang/:lessonId" element={<Practice />} />
           <Route path="/test/:lang" element={<Test />} />
+          <Route path="/smart-drill/:lang" element={<SmartDrill />} />
           <Route path="/results" element={<TestResultPage />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/leaderboard" element={<LeaderboardPage />} />
